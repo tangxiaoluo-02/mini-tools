@@ -72,16 +72,20 @@ mark{background:#ffd95e;color:#22302b;border-radius:3px}
 .meta time{margin-right:4px}
 .meta button{min-height:38px;padding:0 9px;color:var(--mine);font-weight:600}
 .meta .bad{color:var(--red)}
-.notes{max-width:84%;margin:0;padding:0;list-style:none}
-.notes li{background:var(--note);color:var(--note-ink);border-radius:4px 12px 12px 12px;padding:6px 6px 6px 12px;margin-top:4px;font-size:16px;display:flex;align-items:flex-start;gap:4px}
-.notes p{margin:0;flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.notes small{display:block;font-size:13px;opacity:.85}
-.notes button{min-width:38px;min-height:38px;border-radius:8px}
+.bub.re{padding-top:0;overflow:hidden}
+.qt{display:flex;align-items:center;gap:8px;width:calc(100% + 28px);margin:0 -14px 8px;padding:8px 14px;text-align:left;font-size:15px;line-height:1.4;border-bottom:1px solid #22302b26;background:#22302b0f;white-space:normal}
+.mine .qt{border-color:#ffffff47;background:#ffffff1f}
+.solo .qt{margin-bottom:-9px;border-bottom:0}
+.qt b{display:block;font-size:14px}
+.qtx{min-width:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.qt.gone{font-style:normal;opacity:.85}
+.qph{flex:none;width:44px;height:44px;border-radius:8px;overflow:hidden;background:#d5dfd7}
+.qph img{display:block;width:100%;height:100%;object-fit:cover}
 .picking .msg[data-cloud]{padding-left:42px;cursor:pointer}
 .picking .msg[data-cloud]::before{content:"";position:absolute;left:4px;top:8px;width:26px;height:26px;border:2px solid #8aa096;border-radius:50%;background:#fff}
 .picking .msg.on::before{content:"✓";background:var(--mine);border-color:var(--mine);color:#fff;font-weight:700;text-align:center;line-height:22px}
-.picking .msg :is(.meta button,.notes button){display:none}
-.picking .msg :is(a,.ph){pointer-events:none}
+.picking .meta button{display:none}
+.picking .msg :is(a,.ph,.qt){pointer-events:none}
 .msg.flash .bub,.msg.flash .ph{animation:fl 1.6s}
 @keyframes fl{0%,60%{box-shadow:0 0 0 4px #ffd95e}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
@@ -93,6 +97,10 @@ footer{flex:none;background:var(--panel);border-top:1px solid var(--line);paddin
 #text{flex:1;min-width:0;resize:none;max-height:150px;line-height:1.45}
 #addPh{flex:none;width:48px;height:48px;border-radius:12px;background:#e3ebe4;display:grid;place-items:center}
 #send{flex:none;min-height:48px;padding:0 16px}
+#replyBar{display:flex;align-items:center;gap:8px;margin-bottom:8px;border-left:4px solid var(--mine);background:#e3ebe4;border-radius:4px 12px 12px 4px;padding-left:10px}
+#replyBar p{flex:1;min-width:0;margin:0;padding:5px 0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#replyBar b{display:block}
+#replyBar button{flex:none;width:44px;height:44px}
 #drafts{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
 #drafts div{position:relative;flex:none;width:72px;height:72px;border-radius:10px;background:#d5dfd7;display:grid;place-items:center;font-size:13px}
 #drafts img{width:100%;height:100%;object-fit:cover;border-radius:10px}
@@ -123,8 +131,8 @@ dialog p{margin:0 0 12px;overflow-wrap:anywhere}
     <h1>留言板</h1>
     <p>輸入一次就好，這支手機會記住。</p>
     <fieldset class="who"><legend>我是</legend>
-      <label><input type="radio" name="who" value="mom" required><span>媽媽</span></label>
-      <label><input type="radio" name="who" value="kid"><span>孩子</span></label>
+      <label><input type="radio" name="who" value="mom" required><span>CK</span></label>
+      <label><input type="radio" name="who" value="kid"><span>貓仔</span></label>
     </fieldset>
     <label for="pass">通關密語</label>
     <input class="field" id="pass" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
@@ -142,7 +150,7 @@ dialog p{margin:0 0 12px;overflow-wrap:anywhere}
       <button id="bMenu">設定</button>
     </div>
     <div id="searchBar" hidden>
-      <input class="field" id="q" type="search" enterkeyhint="search" placeholder="找文字、批注或日期" aria-label="搜尋留言">
+      <input class="field" id="q" type="search" enterkeyhint="search" placeholder="找文字或日期" aria-label="搜尋留言">
       <button id="onlyPh" aria-pressed="false">有照片</button>
       <button id="qClose" class="btn plain">關閉</button>
       <div id="found" aria-live="polite"></div>
@@ -153,6 +161,7 @@ dialog p{margin:0 0 12px;overflow-wrap:anywhere}
   <button id="newPill" class="btn" hidden>有新留言 ↓</button>
   <footer>
     <div id="composer">
+      <div id="replyBar" hidden><p id="replyTx"></p><button id="replyX" aria-label="取消回覆">✕</button></div>
       <div id="drafts" hidden></div>
       <div class="compose">
         <button id="addPh" aria-label="附加照片"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#23705f" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
@@ -170,11 +179,6 @@ dialog p{margin:0 0 12px;overflow-wrap:anywhere}
   </footer>
 </div>
 
-<dialog id="dNote"><h2 tabindex="-1">寫批注</h2>
-  <p class="quote" id="nQuote"></p>
-  <textarea class="field" id="nText" rows="3" maxlength="5000" aria-label="批注內容"></textarea>
-  <div class="acts"><button class="btn plain" data-close>取消</button><button class="btn" id="nSave">加上批注</button></div>
-</dialog>
 <dialog id="dAsk"><h2 tabindex="-1" autofocus id="aTitle"></h2><p id="aBody"></p><p class="err" id="aErr" role="alert" hidden></p>
   <div class="acts"><button class="btn plain" data-close>取消</button><button class="btn red" id="aOk"></button></div>
 </dialog>
@@ -247,13 +251,18 @@ async function call(pass, fn, arg, ms) {
 }
 
 /* ---------- 狀態 ---------- */
-let session = null, rev = -1, data = { msgs: [], notes: [] };
+const NAMES = { mom: 'CK', kid: '貓仔' };
+let session = null, rev = -1, ver = 1, data = { msgs: [] }; // ver：後端版本，2 以上才能回覆
+let replyTo = null;
 let outbox = [], drafts = [];
 let picking = false, picked = new Set(), shown = PAGE, searching = false, onlyPh = false;
 let offline = false;
 
-const peerName = () => ls.get('peer') || (session.who === 'mom' ? '孩子' : '媽媽');
-const nameOf = w => w === session.who ? '我' : peerName();
+const peerName = () => ls.get('peer') || NAMES[session.who === 'mom' ? 'kid' : 'mom'];
+const nameOf = w => w === session.who ? NAMES[w] : peerName();
+// 舊的「批注」也當成回覆顯示；舊後端不能批次刪除它們，所以先標 old
+const merge = st => st.msgs.concat((st.notes || []).map(n => ({ id: n.id, at: n.at, who: n.who, text: n.text, photos: [], replyTo: n.msgId, old: (st.ver || 1) < 2 })));
+const canPick = m => !m.item && !m.old;
 const tw = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const stamp = ms => tw.format(new Date(ms)).replace('T', ' ');
 function dayLabel(d) {
@@ -263,11 +272,12 @@ function dayLabel(d) {
 }
 
 function apply(state) {
-  if (!state || state.same || state.rev < rev) return; // 比較舊的回應不採用
-  const had = new Set(data.msgs.map(m => m.id).concat(data.notes.map(n => n.id)));
-  const fresh = rev >= 0 && state.msgs.concat(state.notes).some(x => x.who !== session.who && !had.has(x.id));
-  rev = state.rev;
-  data = { msgs: state.msgs, notes: state.notes };
+  if (!state || state.rev < rev) return; // 比較舊的回應不採用
+  if (state.same) { if ((state.ver || 1) !== ver) rev = -1; return; } // 後端剛升級：下一輪重新讀全部
+  const had = new Set(data.msgs.map(m => m.id)), msgs = merge(state);
+  const fresh = rev >= 0 && msgs.some(x => x.who !== session.who && !had.has(x.id));
+  rev = state.rev; ver = state.ver || 1;
+  data = { msgs, ver };
   ls.set('cache', JSON.stringify(data));
   const ids = new Set(data.msgs.map(m => m.id));
   picked.forEach(id => { if (!ids.has(id)) picked.delete(id); });
@@ -340,7 +350,7 @@ async function flush() {
         }
         const st = it.kind === 'note'
           ? await api('saveNote', { id: it.id, msgId: it.msgId, who: it.who, text: it.text, at: it.at })
-          : await api('saveMsg', { id: it.id, who: it.who, text: it.text, at: it.at, photos });
+          : await api('saveMsg', { id: it.id, who: it.who, text: it.text, at: it.at, photos, replyTo: it.replyTo });
         outbox = outbox.filter(x => x !== it);
         if (s === session) apply(st);
         db('outbox', 'readwrite', o => o.delete(doneId)).catch(() => {}); // 沒清成也沒關係：同編號重送不會重複
@@ -395,9 +405,10 @@ function photoUrl(id) {
 }
 const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); fillPhoto(e.target); } }), { root: $('list'), rootMargin: '300px' });
 async function fillPhoto(el) {
-  el.textContent = '讀取中…'; delete el.dataset.bad;
+  const mini = el.classList.contains('qph'); // 引用裡的小縮圖
+  el.textContent = mini ? '' : '讀取中…'; delete el.dataset.bad;
   try { const u = await photoUrl(el.dataset.ph); el.innerHTML = '<img alt="留言附的照片" src="' + u + '">'; }
-  catch (e) { el.textContent = '讀不到照片，點一下重試'; el.dataset.bad = 1; }
+  catch (e) { if (!mini) { el.textContent = '讀不到照片，點一下重試'; el.dataset.bad = 1; } }
 }
 // 上傳前縮小，省流量也省空間
 async function shrink(file) {
@@ -441,7 +452,8 @@ tx.addEventListener('input', () => { grow(); ls.set('draft', tx.value); });
 tx.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing) { e.preventDefault(); send(); } });
 async function send() {
   if ($('send').disabled) return;
-  const item = { id: newId(), kind: 'msg', who: session.who, text: tx.value.trim(), at: Date.now(), photos: drafts };
+  const item = { id: newId(), kind: 'msg', who: session.who, text: tx.value.trim(), at: Date.now(), photos: drafts, replyTo: replyTo ? replyTo.id : '' };
+  setReply(null);
   tx.value = ''; drafts = []; drawDrafts(); grow();
   if (searching) closeSearch();
   const saved = enqueue(item);
@@ -449,6 +461,12 @@ async function send() {
   if (await saved && !tx.value) ls.del('draft'); // 已安全存進寄件匣，才清掉草稿
 }
 $('send').addEventListener('click', send);
+const brief = m => m.text ? m.text.replace(/\s+/g, ' ').slice(0, 120) : '照片';
+function setReply(m) {
+  replyTo = m; $('replyBar').hidden = !m;
+  if (m) { $('replyTx').innerHTML = '<b>回覆 ' + esc(nameOf(m.who)) + '</b>' + esc(brief(m)); tx.focus(); }
+}
+$('replyX').addEventListener('click', () => setReply(null));
 
 /* ---------- 畫面 ---------- */
 const list = $('list');
@@ -467,46 +485,51 @@ function rich(raw, ts) { // 網址變成可以點的連結
   return raw.split(/(https?:\/\/[^\s<>"'，。！？、）」]+)/g).map((p, i) => i % 2 ? '<a href="' + esc(p) + '" target="_blank" rel="noopener noreferrer">' + hl(p, ts) + '</a>' : hl(p, ts)).join('');
 }
 function view() {
-  const cloud = new Set(data.msgs.map(m => m.id)), nCloud = new Set(data.notes.map(n => n.id)), notes = new Map();
-  const local = k => x => (x.kind === k) && !(k === 'msg' ? cloud : nCloud).has(x.id);
-  const add = n => { if (!notes.has(n.msgId)) notes.set(n.msgId, []); notes.get(n.msgId).push(n); };
-  data.notes.forEach(add);
-  outbox.filter(local('note')).forEach(n => add({ ...n, at: stamp(n.at), item: n }));
-  let all = data.msgs.concat(outbox.filter(local('msg')).map(m => ({ ...m, at: stamp(m.at), item: m })));
-  all = all.map(m => ({ ...m, notes: notes.get(m.id) || [] })).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+  const cloud = new Set(data.msgs.map(m => m.id));
+  const local = outbox.filter(x => !cloud.has(x.id)).map(x => ({ ...x, replyTo: x.replyTo || x.msgId, at: stamp(x.at), item: x }));
+  let all = data.msgs.concat(local).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
   const ts = terms();
   if (searching && (ts.length || onlyPh)) all = all.filter(m => {
     if (onlyPh && !(m.photos || []).length) return false;
     const [y, mo, d] = m.at.slice(0, 10).split('-').map(Number);
-    const hay = [m.text, ...m.notes.map(n => n.text), m.at.slice(0, 10), y + '/' + mo + '/' + d, m.at.slice(0, 10).replace(/-/g, '/'), mo + '月' + d + '日'].join('\n').toLowerCase();
+    const hay = [m.text, m.at.slice(0, 10), y + '/' + mo + '/' + d, m.at.slice(0, 10).replace(/-/g, '/'), mo + '月' + d + '日'].join('\n').toLowerCase();
     return ts.every(t => hay.includes(t));
   });
   return { all, ts };
 }
+let byId = new Map();
+function quoteHtml(id) {
+  const o = byId.get(id);
+  if (!o) return '<div class="qt gone">原本的留言已刪除</div>';
+  const p = (o.photos || [])[0], src = p && p.id ? urls.get(p.id) : '';
+  return '<button class="qt" data-do="quote" aria-label="跳到原本的留言">' + (p && p.id ? '<span class="qph" data-ph="' + esc(p.id) + '">' + (src ? '<img alt="" src="' + src + '">' : '') + '</span>' : '') +
+    '<span class="qtx"><b>' + esc(nameOf(o.who)) + '</b>' + esc(brief(o)) + '</span></button>';
+}
 function msgHtml(m, ts) {
   const ph = m.photos || [], it = m.item, text = m.text || '';
-  let h = '<article class="msg' + (m.who === session.who ? ' mine' : '') + (picked.has(m.id) ? ' on' : '') + '" data-id="' + esc(m.id) + '"' + (it ? '' : ' data-cloud') + (picking && !it ? ' role="checkbox" tabindex="0" aria-checked="' + picked.has(m.id) + '"' : '') + '>';
+  let h = '<article class="msg' + (m.who === session.who ? ' mine' : '') + (picked.has(m.id) ? ' on' : '') + '" data-id="' + esc(m.id) + '"' + (canPick(m) ? ' data-cloud' : '') + (picking && canPick(m) ? ' role="checkbox" tabindex="0" aria-checked="' + picked.has(m.id) + '"' : '') + '>';
+  const rt = m.replyTo ? quoteHtml(m.replyTo) : '';
   if (m.who !== session.who) h += '<div class="name">' + esc(peerName()) + '</div>';
+  const bub = text || rt ? '<div class="bub' + (rt ? ' re' : '') + (text ? '' : ' solo') + '">' + rt + (text ? rich(text, ts) : '') + '</div>' : '';
+  if (rt) h += bub;
   if (ph.length) h += '<div class="phs' + (ph.length > 1 ? ' many' : '') + '">' + ph.map((p, i) => {
     const src = p.id ? urls.get(p.id) : 'data:image/jpeg;base64,' + p.b64;
     return '<button class="ph" style="aspect-ratio:' + (+p.w || 4) + '/' + (+p.h || 3) + '"' + (p.id ? ' data-ph="' + esc(p.id) + '"' : '') + ' aria-label="放大照片">' + (src ? '<img alt="留言附的照片" src="' + src + '">' : '') + '</button>';
   }).join('') + '</div>';
-  if (text) h += '<div class="bub">' + rich(text, ts) + '</div>';
+  if (!rt) h += bub;
   h += '<div class="meta"><time>' + m.at.slice(11, 16) + '</time>';
   if (it) h += it.status === 'fail' ? '<span class="bad">沒送出</span><button data-do="retry">重試</button><button data-do="drop">取消送出</button>' : '<span>傳送中…</span>';
   if (text) h += '<button data-do="copy">複製</button>';
-  if (!it) h += '<button data-do="note">批注</button>';
+  if (!it && ver >= 2) h += '<button data-do="reply">回覆</button>';
   if (searching && !it) h += '<button data-do="jump">看前後文</button>';
   h += '</div>';
-  if (m.notes.length) h += '<ul class="notes">' + m.notes.map(n => '<li data-note="' + esc(n.id) + '"><p>' + rich(n.text, ts) + '<small>' + esc(nameOf(n.who)) + '・' + (n.item ? (n.item.status === 'fail' ? '沒送出' : '傳送中…') : +n.at.slice(5, 7) + '/' + +n.at.slice(8, 10) + ' ' + n.at.slice(11, 16)) + '</small></p>' +
-    (n.item ? (n.item.status === 'fail' ? '<button data-do="dropNote" aria-label="取消這則批注">✕</button>' : '') : '<button data-do="delNote" aria-label="刪除這則批注">✕</button>') + '</li>').join('') + '</ul>';
   return h + '</article>';
 }
 let visible = [];
 function render(fresh) {
   if (!session) return;
   const stick = atBottom(), top = list.scrollTop, { all, ts } = view();
-  visible = all.slice(-shown);
+  visible = all.slice(-shown); byId = new Map(data.msgs.concat(outbox).map(m => [m.id, m]));
   let h = '', day = '';
   if (all.length > visible.length) h += '<button class="btn plain" id="older">看更早的留言</button>';
   visible.forEach(m => {
@@ -518,7 +541,7 @@ function render(fresh) {
   if (!all.length) h = '<p class="empty">' + (searching ? '找不到符合的留言' : rev < 0 ? '讀取中…' : '還沒有留言，在下面寫第一則吧') + '</p>';
   list.innerHTML = h;
   list.classList.toggle('picking', picking);
-  list.querySelectorAll('.ph[data-ph]').forEach(el => { if (!el.firstChild) seen.observe(el); });
+  list.querySelectorAll('[data-ph]').forEach(el => { if (!el.firstChild) seen.observe(el); });
   if (stick && !searching && !picking) toBottom(); else { list.scrollTop = top; if (fresh) $('newPill').hidden = searching || picking; }
   $('found').textContent = searching ? (ts.length || onlyPh ? '找到 ' + all.length + ' 則' : '輸入文字，或像 12/17 這樣的日期') : '';
   drawPick();
@@ -536,10 +559,8 @@ list.addEventListener('click', e => {
   if (act === 'retry') { m.item.status = 'wait'; flush(); }
   if (act === 'drop') ask('取消送出這則留言？', '內容會消失，無法復原。', '取消送出', async () => drop(id));
   if (act === 'jump') jump(id);
-  if (act === 'note') openNote(m);
-  const li = b.closest('[data-note]');
-  if (act === 'dropNote') ask('取消這則批注？', '內容會消失，無法復原。', '取消批注', async () => drop(li.dataset.note));
-  if (act === 'delNote') { const nid = li.dataset.note; ask('刪除這則批注？', m.notes.find(n => n.id === nid).text.slice(0, 80), '刪除', async () => { apply(await api('deleteNote', { id: nid })); toast('批注已刪除'); }); }
+  if (act === 'reply') setReply(m);
+  if (act === 'quote') jump(m.replyTo);
 });
 list.addEventListener('keydown', e => { if (picking && (e.key === ' ' || e.key === 'Enter') && e.target.matches('.msg[data-cloud]')) { e.preventDefault(); togglePick(e.target, e.target.dataset.id); } });
 async function drop(id) {
@@ -551,11 +572,12 @@ async function drop(id) {
   render(); showStatus();
 }
 function jump(id) {
-  const i = data.msgs.findIndex(m => m.id === id);
-  shown = Math.max(shown, data.msgs.length - i + 20 + outbox.length);
-  closeSearch();
+  if (searching) closeSearch();
+  const all = view().all, i = all.findIndex(m => m.id === id);
+  if (i < 0) return toast('原本的留言已刪除');
+  if (all.length - i > shown) { shown = all.length - i + 20; render(); }
   const el = list.querySelector('[data-id="' + id + '"]');
-  if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); }
+  if (el) { el.scrollIntoView({ block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
 }
 
 /* ---------- 搜尋 ---------- */
@@ -572,20 +594,20 @@ function drawPick() {
   $('pickN').textContent = '已選 ' + picked.size + ' 則';
   $('pDel').disabled = $('pCopy').disabled = !picked.size;
   $('bPick').textContent = picking ? '完成' : '選取';
-  const c = visible.filter(m => !m.item);
+  const c = visible.filter(canPick);
   $('pAll').textContent = c.length && c.every(m => picked.has(m.id)) ? '全不選' : '全選';
 }
 function togglePick(el, id) { const on = !picked.has(id); on ? picked.add(id) : picked.delete(id); el.classList.toggle('on', on); el.setAttribute('aria-checked', on); drawPick(); }
 function endPick() { picking = false; picked.clear(); render(); }
 $('bPick').addEventListener('click', () => { if (picking) return endPick(); picking = true; picked.clear(); render(); });
-$('pAll').addEventListener('click', () => { const c = visible.filter(m => !m.item), all = c.every(m => picked.has(m.id)); c.forEach(m => all ? picked.delete(m.id) : picked.add(m.id)); render(); });
+$('pAll').addEventListener('click', () => { const c = visible.filter(canPick), all = c.every(m => picked.has(m.id)); c.forEach(m => all ? picked.delete(m.id) : picked.add(m.id)); render(); });
 $('pCopy').addEventListener('click', () => {
   const t = view().all.filter(m => picked.has(m.id) && m.text).map(m => m.text).join('\n\n');
   t ? copy(t, '已複製選取的留言') : toast('選到的留言只有照片，沒有文字');
 });
 $('pDel').addEventListener('click', () => {
   const ids = [...picked];
-  ask('刪除 ' + ids.length + ' 則留言？', '兩個人的手機上都會消失，包含底下的批注和照片。', '刪除', async () => {
+  ask('刪除 ' + ids.length + ' 則留言？', '兩個人的手機上都會消失，包含附加的照片。', '刪除', async () => {
     apply(await api('setDeleted', { ids, deleted: true }));
     endPick();
     toast('已刪除 ' + ids.length + ' 則', '復原', async () => {
@@ -608,14 +630,6 @@ $('aOk').addEventListener('click', async () => {
 });
 $('dAsk').addEventListener('cancel', e => { if (asking) e.preventDefault(); });
 
-let noteFor = '';
-function openNote(m) { if (noteFor !== m.id) $('nText').value = ''; noteFor = m.id; $('nQuote').textContent = m.text || '（照片）'; $('dNote').showModal(); $('nText').focus(); }
-$('nSave').addEventListener('click', () => {
-  const t = $('nText').value.trim(); if (!t) return $('nText').focus();
-  enqueue({ id: newId(), kind: 'note', msgId: noteFor, who: session.who, text: t, at: Date.now() });
-  $('nText').value = ''; $('dNote').close(); render();
-});
-
 let photoSrc = '';
 function openPhoto(src) { photoSrc = src; $('pImg').src = src; $('dPhoto').showModal(); }
 $('pSave').addEventListener('click', async () => {
@@ -626,7 +640,7 @@ $('pSave').addEventListener('click', async () => {
   } catch (e) { if (e.name !== 'AbortError') { $('dPhoto').close(); toast('沒有儲存成功，可以長按照片再試'); } }
 });
 
-$('bMenu').addEventListener('click', () => { $('mWho').textContent = '這支手機的身分：' + (session.who === 'mom' ? '媽媽' : '孩子'); $('mPeer').value = peerName(); $('dMenu').showModal(); });
+$('bMenu').addEventListener('click', () => { $('mWho').textContent = '這支手機的身分：' + NAMES[session.who]; $('mPeer').value = peerName(); $('dMenu').showModal(); });
 $('mSave').addEventListener('click', () => { const v = $('mPeer').value.trim(); v ? ls.set('peer', v) : ls.del('peer'); $('dMenu').close(); render(); });
 $('mReload').addEventListener('click', () => location.reload());
 $('mOut').addEventListener('click', () => {
@@ -666,12 +680,12 @@ $('loginForm').addEventListener('submit', async e => {
 function enter(s, st) {
   session = s; rev = -1; offline = false; lastActive = Date.now();
   $('login').hidden = true; $('app').hidden = false; $('pass').value = '';
-  if (!st) { try { data = JSON.parse(ls.get('cache')) || data; } catch (e) {} }
+  if (!st) { try { const c = JSON.parse(ls.get('cache')); if (c && c.msgs) { ver = c.ver || 1; data = { msgs: merge(c) }; } } catch (e) {} }
   if (!tx.value) tx.value = ls.get('draft') || '';
   grow(); render(); if (st) apply(st); toBottom(); showStatus(); flush(); tick();
 }
 function leave(msg) {
-  clearTimeout(pollT); session = null; rev = -1; data = { msgs: [], notes: [] };
+  clearTimeout(pollT); session = null; rev = -1; data = { msgs: [] }; setReply(null);
   picking = searching = false; picked.clear(); onlyPh = false; $('onlyPh').setAttribute('aria-pressed', 'false'); $('bSearch').hidden = false; $('searchBar').hidden = true; $('q').value = '';
   ls.del('session'); ls.del('cache'); list.innerHTML = '';
   urls.forEach(u => URL.revokeObjectURL(u)); urls.clear();
