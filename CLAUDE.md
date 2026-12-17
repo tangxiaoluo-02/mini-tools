@@ -20,6 +20,7 @@
 | `大巨蛋演出管理器_雲端版.html` | 演出管理（雲端同步版） |
 | `存股大業online.html` | 存股紀錄遊戲 |
 | `時間計算器.html` | 時間計算 |
+| `message-board/index.html` | 兩人留言板（需通關密語；後端原始碼在另一個私人 repo `message-board-backend`） |
 
 ## 改版與上線流程
 GitHub Pages 直接從 `main` 根目錄發布，**推上 `main` 就等於公開上線**。
@@ -50,4 +51,5 @@ GitHub Pages 直接從 `main` 根目錄發布，**推上 `main` 就等於公開�
 - 確認存檔或同步成功後，才能清掉本機的草稿或備份。
 
 ## 更新紀錄
+- 2026-12-17 新增 `message-board`：留言、照片、批注、搜尋、批次複製與刪除。`API_URL` 留空時顯示「準備中」；密語不可寫進任何檔案
 - 2026-12-17 新增這份說明；所有網頁加上 noindex；README 精簡

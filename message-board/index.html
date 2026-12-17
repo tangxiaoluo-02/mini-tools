@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f8faf6">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-title" content="留言板">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<title>留言板</title>
+<style>
+:root{--bg:#e6ede6;--panel:#f8faf6;--ink:#22302b;--soft:#5d6d66;--line:#cfdad1;--mine:#23705f;--mine-ink:#fff;--peer:#fff;--note:#fff1c9;--note-ink:#5a4311;--red:#b23a35;--vh:100dvh}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%;color-scheme:light}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #e2a33b;outline-offset:2px}
+[hidden]{display:none!important}
+.btn{min-height:46px;padding:8px 18px;border-radius:12px;background:var(--mine);color:#fff;font-weight:600}
+.btn.plain{background:#e3ebe4;color:var(--ink)}
+.btn.red{background:var(--red)}
+.field{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+
+/* 登入 */
+#login{height:100%;overflow:auto;display:grid;place-items:center;padding:24px 18px}
+#login form{width:100%;max-width:360px;background:var(--panel);border-radius:20px;padding:26px 20px}
+#login h1{margin:0 0 4px;font-size:27px}
+#login p{margin:0 0 18px;color:var(--soft)}
+#login label{display:block;margin:0 0 6px;font-weight:600}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px;border:0;padding:0}
+.who legend{font-weight:600;margin-bottom:6px;padding:0}
+#login .who label{position:relative;margin:0}
+.who input{position:absolute;opacity:0}
+.who span{display:grid;place-items:center;min-height:56px;border:2px solid var(--line);border-radius:14px;background:#fff;font-size:19px}
+.who input:checked+span{border-color:var(--mine);background:#dcece5}
+.who input:focus-visible+span{outline:3px solid #e2a33b}
+#login .btn{width:100%;margin-top:18px}
+.err{color:var(--red);margin:12px 0 0!important}
+
+/* 主畫面 */
+#app{height:var(--vh);display:flex;flex-direction:column;max-width:760px;margin:0 auto;position:relative}
+header{flex:none;background:var(--panel);border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top)) 8px 6px 16px}
+.bar{display:flex;align-items:center;gap:2px}
+.bar h1{flex:1;min-width:0;margin:0;font-size:20px;white-space:nowrap}
+.bar button{min-height:44px;padding:0 10px;border-radius:10px;font-weight:600;color:var(--mine);white-space:nowrap}
+#searchBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px 4px 0}
+#q{flex:1;min-width:0}
+#onlyPh{min-height:48px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;white-space:nowrap}
+#onlyPh[aria-pressed=true]{background:#dcece5;border-color:var(--mine)}
+#found{width:100%;color:var(--soft);font-size:15px}
+#status{flex:none;width:100%;background:#fbe3c8;color:#6b3d08;padding:8px 16px;font-size:15px;text-align:left}
+#list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px 18px}
+#older{display:block;margin:6px auto 12px}
+.empty{text-align:center;color:var(--soft);margin:22vh 24px 0}
+.day>h2{position:sticky;top:0;z-index:2;width:max-content;margin:10px auto;padding:2px 14px;border-radius:99px;background:#cfdcd2;font-size:14px;font-weight:600}
+.msg{display:flex;flex-direction:column;align-items:flex-start;margin:0 0 14px;position:relative}
+.msg.mine{align-items:flex-end}
+.name{font-size:14px;color:var(--soft);margin:0 0 2px 4px}
+.bub{max-width:84%;min-width:0;background:var(--peer);border-radius:5px 18px 18px 18px;padding:9px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mine .bub{background:var(--mine);color:var(--mine-ink);border-radius:18px 5px 18px 18px}
+.bub a{color:inherit}
+mark{background:#ffd95e;color:#22302b;border-radius:3px}
+.phs{display:flex;flex-wrap:wrap;gap:6px;max-width:84%;margin-bottom:5px}
+.mine .phs{justify-content:flex-end}
+.ph{width:200px;max-width:100%;max-height:300px;padding:0;border-radius:14px;overflow:hidden;background:#d5dfd7;color:var(--soft);font-size:14px}
+.phs.many .ph{width:126px;height:126px;aspect-ratio:auto!important}
+.ph img{display:block;width:100%;height:100%;object-fit:cover}
+.meta{display:flex;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--soft);padding:0 4px}
+.meta time{margin-right:4px}
+.meta button{min-height:38px;padding:0 9px;color:var(--mine);font-weight:600}
+.meta .bad{color:var(--red)}
+.notes{max-width:84%;margin:0;padding:0;list-style:none}
+.notes li{background:var(--note);color:var(--note-ink);border-radius:4px 12px 12px 12px;padding:6px 6px 6px 12px;margin-top:4px;font-size:16px;display:flex;align-items:flex-start;gap:4px}
+.notes p{margin:0;flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.notes small{display:block;font-size:13px;opacity:.85}
+.notes button{min-width:38px;min-height:38px;border-radius:8px}
+.picking .msg[data-cloud]{padding-left:42px;cursor:pointer}
+.picking .msg[data-cloud]::before{content:"";position:absolute;left:4px;top:8px;width:26px;height:26px;border:2px solid #8aa096;border-radius:50%;background:#fff}
+.picking .msg.on::before{content:"✓";background:var(--mine);border-color:var(--mine);color:#fff;font-weight:700;text-align:center;line-height:22px}
+.picking .msg :is(.meta button,.notes button){display:none}
+.picking .msg :is(a,.ph){pointer-events:none}
+.msg.flash .bub,.msg.flash .ph{animation:fl 1.6s}
+@keyframes fl{0%,60%{box-shadow:0 0 0 4px #ffd95e}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+#newPill{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:3;box-shadow:0 3px 12px #0003;border-radius:99px;white-space:nowrap}
+
+/* 輸入區 */
+footer{flex:none;background:var(--panel);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.compose{display:flex;align-items:flex-end;gap:8px}
+#text{flex:1;min-width:0;resize:none;max-height:150px;line-height:1.45}
+#addPh{flex:none;width:48px;height:48px;border-radius:12px;background:#e3ebe4;display:grid;place-items:center}
+#send{flex:none;min-height:48px;padding:0 16px}
+#drafts{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
+#drafts div{position:relative;flex:none;width:72px;height:72px;border-radius:10px;background:#d5dfd7;display:grid;place-items:center;font-size:13px}
+#drafts img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+#drafts button{position:absolute;top:0;right:0;width:32px;height:32px;border-radius:0 10px 0 10px;background:#22302bcc;color:#fff;line-height:1}
+#pickBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#pickBar b{flex:1;white-space:nowrap}
+#pickBar .btn{padding:8px 12px}
+@media (max-width:340px){#pickBar{gap:6px}#pickBar .btn{padding:8px 9px;font-size:16px}#pickBar b{font-size:15px}}
+
+dialog{border:0;border-radius:18px;padding:20px;width:min(92vw,400px);background:var(--panel);color:var(--ink);max-height:90%}
+dialog::backdrop{background:#14201b99}
+dialog h2{margin:0 0 10px;font-size:20px;outline:0}
+dialog p{margin:0 0 12px;overflow-wrap:anywhere}
+.acts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:16px}
+.quote{border-left:4px solid var(--line);padding-left:10px;color:var(--soft);max-height:4.7em;overflow:hidden}
+#dPhoto{width:100vw;height:100%;max-width:none;max-height:none;border-radius:0;padding:0;background:#111;margin:0}
+#dPhoto[open]{display:flex;flex-direction:column}
+#dPhoto img{flex:1;min-height:0;width:100%;object-fit:contain}
+#dPhoto .acts{margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));justify-content:space-between}
+#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:9;background:#22302b;color:#fff;border-radius:12px;padding:10px 16px;display:flex;align-items:center;gap:12px;width:max-content;max-width:92vw}
+#toast button{color:#ffd95e;font-weight:700;min-height:36px;padding:0 6px;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<main id="login" hidden>
+  <form id="loginForm">
+    <h1>留言板</h1>
+    <p>輸入一次就好，這支手機會記住。</p>
+    <fieldset class="who"><legend>我是</legend>
+      <label><input type="radio" name="who" value="mom" required><span>媽媽</span></label>
+      <label><input type="radio" name="who" value="kid"><span>孩子</span></label>
+    </fieldset>
+    <label for="pass">通關密語</label>
+    <input class="field" id="pass" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+    <p class="err" id="loginErr" role="alert" hidden></p>
+    <button class="btn" id="loginBtn">進入留言板</button>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header>
+    <div class="bar" id="bar">
+      <h1>留言板</h1>
+      <button id="bSearch">搜尋</button>
+      <button id="bPick">選取</button>
+      <button id="bMenu">設定</button>
+    </div>
+    <div id="searchBar" hidden>
+      <input class="field" id="q" type="search" enterkeyhint="search" placeholder="找文字、批注或日期" aria-label="搜尋留言">
+      <button id="onlyPh" aria-pressed="false">有照片</button>
+      <button id="qClose" class="btn plain">關閉</button>
+      <div id="found" aria-live="polite"></div>
+    </div>
+  </header>
+  <button id="status" hidden></button>
+  <div id="list"></div>
+  <button id="newPill" class="btn" hidden>有新留言 ↓</button>
+  <footer>
+    <div id="composer">
+      <div id="drafts" hidden></div>
+      <div class="compose">
+        <button id="addPh" aria-label="附加照片"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#23705f" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+        <textarea class="field" id="text" rows="1" maxlength="5000" placeholder="寫留言…" aria-label="寫留言"></textarea>
+        <button id="send" class="btn">送出</button>
+      </div>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+    </div>
+    <div id="pickBar" hidden>
+      <b id="pickN">已選 0 則</b>
+      <button class="btn plain" id="pAll">全選</button>
+      <button class="btn plain" id="pCopy">複製</button>
+      <button class="btn red" id="pDel">刪除</button>
+    </div>
+  </footer>
+</div>
+
+<dialog id="dNote"><h2 tabindex="-1">寫批注</h2>
+  <p class="quote" id="nQuote"></p>
+  <textarea class="field" id="nText" rows="3" maxlength="5000" aria-label="批注內容"></textarea>
+  <div class="acts"><button class="btn plain" data-close>取消</button><button class="btn" id="nSave">加上批注</button></div>
+</dialog>
+<dialog id="dAsk"><h2 tabindex="-1" autofocus id="aTitle"></h2><p id="aBody"></p><p class="err" id="aErr" role="alert" hidden></p>
+  <div class="acts"><button class="btn plain" data-close>取消</button><button class="btn red" id="aOk"></button></div>
+</dialog>
+<dialog id="dMenu"><h2 tabindex="-1" autofocus>設定</h2>
+  <p id="mWho"></p>
+  <label for="mPeer">對方要顯示成什麼稱呼？</label>
+  <input class="field" id="mPeer" maxlength="12">
+  <div class="acts"><button class="btn plain" id="mOut">登出</button><button class="btn plain" id="mReload">重新整理</button><button class="btn" id="mSave">儲存</button></div>
+</dialog>
+<dialog id="dPhoto"><img id="pImg" alt="留言附的照片">
+  <div class="acts"><button class="btn" id="pSave">儲存照片</button><button class="btn plain" data-close autofocus>關閉</button></div>
+</dialog>
+<div id="toast" role="status" hidden><span></span><button hidden></button></div>
+
+<script>
+'use strict';
+const API_URL = ''; // 後端網址；空白＝還沒接上雲端
+const MAX_PHOTOS = 6, PAGE = 150;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const newId = () => Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+
+/* ---------- 手機裡的小抽屜 ---------- */
+const ls = {
+  get(k) { try { return localStorage.getItem('mboard_' + k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem('mboard_' + k, v); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem('mboard_' + k); } catch (e) {} }
+};
+// 大東西（等待送出的留言、照片）放 IndexedDB。每個動作都有逾時，絕不會一直卡著
+let dbp = null;
+function openDb() {
+  if (!dbp) {
+    dbp = new Promise((ok, no) => {
+      const r = indexedDB.open('mboard', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('outbox', { keyPath: 'id' }); r.result.createObjectStore('photos'); };
+      r.onsuccess = () => { r.result.onclose = () => { dbp = null; }; ok(r.result); };
+      r.onerror = () => no(r.error);
+      setTimeout(() => no(new Error('timeout')), 4000);
+    });
+    dbp.catch(() => { dbp = null; });
+  }
+  return dbp;
+}
+async function db(store, mode, fn) {
+  const d = await openDb();
+  return new Promise((ok, no) => {
+    setTimeout(() => no(new Error('timeout')), 5000);
+    const t = d.transaction(store, mode), r = fn(t.objectStore(store));
+    t.oncomplete = () => ok(r.result);
+    t.onerror = t.onabort = () => no(t.error || new Error('db'));
+  });
+}
+
+/* ---------- 跟雲端說話 ---------- */
+async function api(fn, arg, ms) {
+  const pass = session ? session.pass : '';
+  return call(pass, fn, arg, ms);
+}
+async function call(pass, fn, arg, ms) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms || 30000);
+  let out;
+  try {
+    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, pass, arg }), signal: ctl.signal });
+    out = await res.json();
+  } catch (e) {
+    const er = new Error('連不上雲端，請檢查網路'); er.net = true; throw er;
+  } finally { clearTimeout(timer); }
+  if (!out || !out.ok) { const er = new Error((out && out.error) || '雲端沒有正確回應'); er.code = (out && out.code) || ''; throw er; }
+  return out.data;
+}
+
+/* ---------- 狀態 ---------- */
+let session = null, rev = -1, data = { msgs: [], notes: [] };
+let outbox = [], drafts = [];
+let picking = false, picked = new Set(), shown = PAGE, searching = false, onlyPh = false;
+let offline = false;
+
+const peerName = () => ls.get('peer') || (session.who === 'mom' ? '孩子' : '媽媽');
+const nameOf = w => w === session.who ? '我' : peerName();
+const tw = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const stamp = ms => tw.format(new Date(ms)).replace('T', ' ');
+function dayLabel(d) {
+  const [y, m, n] = d.split('-').map(Number), now = stamp(Date.now()).slice(0, 10);
+  const wk = '日一二三四五六'[new Date(Date.UTC(y, m - 1, n)).getUTCDay()];
+  return (d === now ? '今天　' : '') + (d.slice(0, 4) === now.slice(0, 4) ? '' : y + '年') + m + '月' + n + '日（' + wk + '）';
+}
+
+function apply(state) {
+  if (!state || state.same || state.rev < rev) return; // 比較舊的回應不採用
+  const had = new Set(data.msgs.map(m => m.id).concat(data.notes.map(n => n.id)));
+  const fresh = rev >= 0 && state.msgs.concat(state.notes).some(x => x.who !== session.who && !had.has(x.id));
+  rev = state.rev;
+  data = { msgs: state.msgs, notes: state.notes };
+  ls.set('cache', JSON.stringify(data));
+  const ids = new Set(data.msgs.map(m => m.id));
+  picked.forEach(id => { if (!ids.has(id)) picked.delete(id); });
+  render(fresh);
+}
+
+/* ---------- 定時看有沒有新留言 ---------- */
+let pollT = 0, polling = false, lastActive = Date.now();
+async function tick() {
+  clearTimeout(pollT);
+  if (polling || !session || document.hidden) return;
+  polling = true;
+  const s = session;
+  try {
+    const st = await api('sync', { since: rev });
+    if (s === session) { offline = false; apply(st); retryNet(); }
+  } catch (e) {
+    if (s === session) { if (!authFail(e)) offline = e.message; }
+  } finally {
+    polling = false;
+    if (session) {
+      showStatus();
+      clearTimeout(pollT);
+      pollT = setTimeout(tick, offline ? 10000 : Date.now() - lastActive > 180000 ? 20000 : 4000);
+    }
+  }
+}
+function active() { const idle = Date.now() - lastActive > 180000; lastActive = Date.now(); if (idle) tick(); }
+addEventListener('pointerdown', active); addEventListener('keydown', active);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastActive = Date.now(); tick(); } });
+addEventListener('online', tick);
+function authFail(e) {
+  if (e.code !== 'auth') return false;
+  leave('通關密語已經更換，請重新輸入'); // 還沒送出的留言會留著
+  return true;
+}
+
+/* ---------- 寄件匣：先顯示、背景送；雲端確認後才清掉手機裡的備份 ---------- */
+let flushing = false;
+function enqueue(item) {
+  item.status = 'wait'; item.tries = 0;
+  outbox.push(item);
+  const saved = persist(item);
+  flush();
+  return saved;
+}
+async function persist(item) {
+  try { await db('outbox', 'readwrite', s => s.put(JSON.parse(JSON.stringify(item)))); item.safe = true; }
+  catch (e) { item.safe = false; }
+  showStatus();
+  return item.safe;
+}
+async function flush() {
+  if (flushing || !session) return;
+  flushing = true;
+  try {
+    let it;
+    while (session && (it = outbox.find(x => x.status === 'wait'))) {
+      const s = session, doneId = it.id; // 先記住編號：下面清備份是稍後才執行，那時 it 已經換人了
+      it.status = 'sending'; render();
+      try {
+        const photos = [];
+        for (const p of it.photos || []) {
+          if (!p.id) {
+            p.id = (await api('uploadPhoto', { b64: p.b64 }, 90000)).id;
+            cachePhoto(p.id, p.b64);
+            await persist(it); // 記住哪張已上傳，重試時不用再傳一次
+          }
+          photos.push({ id: p.id, w: p.w, h: p.h });
+        }
+        const st = it.kind === 'note'
+          ? await api('saveNote', { id: it.id, msgId: it.msgId, who: it.who, text: it.text, at: it.at })
+          : await api('saveMsg', { id: it.id, who: it.who, text: it.text, at: it.at, photos });
+        outbox = outbox.filter(x => x !== it);
+        if (s === session) apply(st);
+        db('outbox', 'readwrite', o => o.delete(doneId)).catch(() => {}); // 沒清成也沒關係：同編號重送不會重複
+      } catch (e) {
+        it.status = 'fail'; it.err = e.message; it.auto = !!e.net; it.tries++; it.next = Date.now() + Math.min(it.tries, 6) * 10000;
+        if (s === session && authFail(e)) break;
+        if (e.net || e.code) break;
+      }
+    }
+  } finally { flushing = false; if (session) { render(); showStatus(); } }
+}
+function retryNet() {
+  let any = false;
+  outbox.forEach(x => { if (x.status === 'fail' && x.auto && Date.now() >= x.next) { x.status = 'wait'; any = true; } });
+  if (any || outbox.some(x => x.status === 'wait')) flush();
+}
+function retryAll() { outbox.forEach(x => { if (x.status === 'fail') x.status = 'wait'; }); flush(); tick(); }
+function showStatus() {
+  const bad = outbox.filter(x => x.status === 'fail'), risky = outbox.some(x => x.safe === false);
+  let t = '';
+  if (bad.length) t = bad.length + ' 則還沒送出：' + bad[0].err + '。點這裡重試';
+  else if (risky) t = '正在送出，請先不要關掉網頁';
+  else if (offline) t = offline + '，會自動再試';
+  $('status').textContent = t; $('status').hidden = !t;
+}
+$('status').addEventListener('click', retryAll);
+addEventListener('beforeunload', e => { if (outbox.some(x => x.safe === false)) e.preventDefault(); });
+
+/* ---------- 照片 ---------- */
+const urls = new Map(), loading = new Map();
+let slots = 2; const waiting = [];
+function toBlob(b64) { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); }
+function cachePhoto(id, b64) {
+  if (!urls.has(id)) urls.set(id, URL.createObjectURL(toBlob(b64)));
+  db('photos', 'readwrite', s => s.put(b64, id)).catch(() => {});
+  return urls.get(id);
+}
+function photoUrl(id) {
+  if (urls.has(id)) return Promise.resolve(urls.get(id));
+  if (!loading.has(id)) {
+    const p = (async () => {
+      const local = await db('photos', 'readonly', s => s.get(id)).catch(() => null);
+      if (local) { urls.set(id, URL.createObjectURL(toBlob(local))); return urls.get(id); }
+      if (slots > 0) slots--; else await new Promise(r => waiting.push(r));
+      try { return cachePhoto(id, (await api('getPhoto', { id }, 60000)).b64); }
+      finally { const n = waiting.shift(); if (n) n(); else slots++; }
+    })();
+    loading.set(id, p);
+    const done = () => loading.delete(id); p.then(done, done);
+  }
+  return loading.get(id);
+}
+const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); fillPhoto(e.target); } }), { root: $('list'), rootMargin: '300px' });
+async function fillPhoto(el) {
+  el.textContent = '讀取中…'; delete el.dataset.bad;
+  try { const u = await photoUrl(el.dataset.ph); el.innerHTML = '<img alt="留言附的照片" src="' + u + '">'; }
+  catch (e) { el.textContent = '讀不到照片，點一下重試'; el.dataset.bad = 1; }
+}
+// 上傳前縮小，省流量也省空間
+async function shrink(file) {
+  const u = URL.createObjectURL(file), img = new Image();
+  try {
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('讀不到這張照片')); setTimeout(() => no(new Error('讀取照片逾時')), 20000); img.src = u; });
+    const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const b64 = c.toDataURL('image/jpeg', .85).split(',')[1];
+    if (!b64) throw new Error('照片處理失敗');
+    return { b64, w: c.width, h: c.height };
+  } finally { URL.revokeObjectURL(u); }
+}
+$('addPh').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', async () => {
+  const files = [...$('file').files]; $('file').value = '';
+  const room = MAX_PHOTOS - drafts.length;
+  if (files.length > room) toast('一則最多 ' + MAX_PHOTOS + ' 張照片');
+  const slotsNew = files.slice(0, Math.max(0, room)).map(f => ({ f, busy: true }));
+  drafts.push(...slotsNew); drawDrafts();
+  for (const d of slotsNew) { // 一張一張來，避免手機記憶體不夠
+    try { Object.assign(d, await shrink(d.f), { busy: false, f: null }); }
+    catch (e) { drafts = drafts.filter(x => x !== d); toast(e.message); }
+    drawDrafts();
+  }
+});
+function drawDrafts() {
+  $('drafts').hidden = !drafts.length;
+  $('drafts').innerHTML = drafts.map((d, i) => '<div>' + (d.busy ? '處理中' : '<img alt="要附加的照片" src="data:image/jpeg;base64,' + d.b64 + '"><button data-i="' + i + '" aria-label="移除這張照片">✕</button>') + '</div>').join('');
+  canSend();
+}
+$('drafts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { drafts.splice(+b.dataset.i, 1); drawDrafts(); } });
+
+/* ---------- 寫留言 ---------- */
+const tx = $('text');
+function canSend() { $('send').disabled = drafts.some(d => d.busy) || (!tx.value.trim() && !drafts.length); }
+function grow() { tx.style.height = 'auto'; tx.style.height = Math.min(tx.scrollHeight + 3, 150) + 'px'; canSend(); }
+tx.addEventListener('input', () => { grow(); ls.set('draft', tx.value); });
+tx.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing) { e.preventDefault(); send(); } });
+async function send() {
+  if ($('send').disabled) return;
+  const item = { id: newId(), kind: 'msg', who: session.who, text: tx.value.trim(), at: Date.now(), photos: drafts };
+  tx.value = ''; drafts = []; drawDrafts(); grow();
+  if (searching) closeSearch();
+  const saved = enqueue(item);
+  render(); toBottom(); tx.focus();
+  if (await saved && !tx.value) ls.del('draft'); // 已安全存進寄件匣，才清掉草稿
+}
+$('send').addEventListener('click', send);
+
+/* ---------- 畫面 ---------- */
+const list = $('list');
+const toBottom = () => { list.scrollTop = list.scrollHeight; $('newPill').hidden = true; };
+const atBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 90;
+list.addEventListener('scroll', () => { if (atBottom()) $('newPill').hidden = true; }, { passive: true });
+$('newPill').addEventListener('click', toBottom);
+
+const terms = () => searching ? $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
+function hl(raw, ts) {
+  if (!ts.length) return esc(raw);
+  const re = new RegExp('(' + ts.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  return raw.split(re).map((p, i) => i % 2 ? '<mark>' + esc(p) + '</mark>' : esc(p)).join('');
+}
+function rich(raw, ts) { // 網址變成可以點的連結
+  return raw.split(/(https?:\/\/[^\s<>"'，。！？、）」]+)/g).map((p, i) => i % 2 ? '<a href="' + esc(p) + '" target="_blank" rel="noopener noreferrer">' + hl(p, ts) + '</a>' : hl(p, ts)).join('');
+}
+function view() {
+  const cloud = new Set(data.msgs.map(m => m.id)), nCloud = new Set(data.notes.map(n => n.id)), notes = new Map();
+  const local = k => x => (x.kind === k) && !(k === 'msg' ? cloud : nCloud).has(x.id);
+  const add = n => { if (!notes.has(n.msgId)) notes.set(n.msgId, []); notes.get(n.msgId).push(n); };
+  data.notes.forEach(add);
+  outbox.filter(local('note')).forEach(n => add({ ...n, at: stamp(n.at), item: n }));
+  let all = data.msgs.concat(outbox.filter(local('msg')).map(m => ({ ...m, at: stamp(m.at), item: m })));
+  all = all.map(m => ({ ...m, notes: notes.get(m.id) || [] })).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+  const ts = terms();
+  if (searching && (ts.length || onlyPh)) all = all.filter(m => {
+    if (onlyPh && !(m.photos || []).length) return false;
+    const [y, mo, d] = m.at.slice(0, 10).split('-').map(Number);
+    const hay = [m.text, ...m.notes.map(n => n.text), m.at.slice(0, 10), y + '/' + mo + '/' + d, m.at.slice(0, 10).replace(/-/g, '/'), mo + '月' + d + '日'].join('\n').toLowerCase();
+    return ts.every(t => hay.includes(t));
+  });
+  return { all, ts };
+}
+function msgHtml(m, ts) {
+  const ph = m.photos || [], it = m.item, text = m.text || '';
+  let h = '<article class="msg' + (m.who === session.who ? ' mine' : '') + (picked.has(m.id) ? ' on' : '') + '" data-id="' + esc(m.id) + '"' + (it ? '' : ' data-cloud') + (picking && !it ? ' role="checkbox" tabindex="0" aria-checked="' + picked.has(m.id) + '"' : '') + '>';
+  if (m.who !== session.who) h += '<div class="name">' + esc(peerName()) + '</div>';
+  if (ph.length) h += '<div class="phs' + (ph.length > 1 ? ' many' : '') + '">' + ph.map((p, i) => {
+    const src = p.id ? urls.get(p.id) : 'data:image/jpeg;base64,' + p.b64;
+    return '<button class="ph" style="aspect-ratio:' + (+p.w || 4) + '/' + (+p.h || 3) + '"' + (p.id ? ' data-ph="' + esc(p.id) + '"' : '') + ' aria-label="放大照片">' + (src ? '<img alt="留言附的照片" src="' + src + '">' : '') + '</button>';
+  }).join('') + '</div>';
+  if (text) h += '<div class="bub">' + rich(text, ts) + '</div>';
+  h += '<div class="meta"><time>' + m.at.slice(11, 16) + '</time>';
+  if (it) h += it.status === 'fail' ? '<span class="bad">沒送出</span><button data-do="retry">重試</button><button data-do="drop">取消送出</button>' : '<span>傳送中…</span>';
+  if (text) h += '<button data-do="copy">複製</button>';
+  if (!it) h += '<button data-do="note">批注</button>';
+  if (searching && !it) h += '<button data-do="jump">看前後文</button>';
+  h += '</div>';
+  if (m.notes.length) h += '<ul class="notes">' + m.notes.map(n => '<li data-note="' + esc(n.id) + '"><p>' + rich(n.text, ts) + '<small>' + esc(nameOf(n.who)) + '・' + (n.item ? (n.item.status === 'fail' ? '沒送出' : '傳送中…') : +n.at.slice(5, 7) + '/' + +n.at.slice(8, 10) + ' ' + n.at.slice(11, 16)) + '</small></p>' +
+    (n.item ? (n.item.status === 'fail' ? '<button data-do="dropNote" aria-label="取消這則批注">✕</button>' : '') : '<button data-do="delNote" aria-label="刪除這則批注">✕</button>') + '</li>').join('') + '</ul>';
+  return h + '</article>';
+}
+let visible = [];
+function render(fresh) {
+  if (!session) return;
+  const stick = atBottom(), top = list.scrollTop, { all, ts } = view();
+  visible = all.slice(-shown);
+  let h = '', day = '';
+  if (all.length > visible.length) h += '<button class="btn plain" id="older">看更早的留言</button>';
+  visible.forEach(m => {
+    const d = m.at.slice(0, 10);
+    if (d !== day) { h += (day ? '</section>' : '') + '<section class="day"><h2>' + dayLabel(d) + '</h2>'; day = d; }
+    h += msgHtml(m, ts);
+  });
+  if (day) h += '</section>';
+  if (!all.length) h = '<p class="empty">' + (searching ? '找不到符合的留言' : rev < 0 ? '讀取中…' : '還沒有留言，在下面寫第一則吧') + '</p>';
+  list.innerHTML = h;
+  list.classList.toggle('picking', picking);
+  list.querySelectorAll('.ph[data-ph]').forEach(el => { if (!el.firstChild) seen.observe(el); });
+  if (stick && !searching && !picking) toBottom(); else { list.scrollTop = top; if (fresh) $('newPill').hidden = searching || picking; }
+  $('found').textContent = searching ? (ts.length || onlyPh ? '找到 ' + all.length + ' 則' : '輸入文字，或像 12/17 這樣的日期') : '';
+  drawPick();
+}
+list.addEventListener('click', e => {
+  if (e.target.closest('#older')) { const gap = list.scrollHeight - list.scrollTop; shown += PAGE; render(); list.scrollTop = list.scrollHeight - gap; return; }
+  const el = e.target.closest('.msg'); if (!el) return;
+  const id = el.dataset.id;
+  if (picking) { if ('cloud' in el.dataset) togglePick(el, id); return; }
+  const ph = e.target.closest('.ph');
+  if (ph) { if (ph.dataset.bad) fillPhoto(ph); else { const im = ph.querySelector('img'); if (im) openPhoto(im.src); } return; }
+  const b = e.target.closest('[data-do]'); if (!b) return;
+  const m = visible.find(x => x.id === id), act = b.dataset.do;
+  if (act === 'copy') copy(m.text, '已複製');
+  if (act === 'retry') { m.item.status = 'wait'; flush(); }
+  if (act === 'drop') ask('取消送出這則留言？', '內容會消失，無法復原。', '取消送出', async () => drop(id));
+  if (act === 'jump') jump(id);
+  if (act === 'note') openNote(m);
+  const li = b.closest('[data-note]');
+  if (act === 'dropNote') ask('取消這則批注？', '內容會消失，無法復原。', '取消批注', async () => drop(li.dataset.note));
+  if (act === 'delNote') { const nid = li.dataset.note; ask('刪除這則批注？', m.notes.find(n => n.id === nid).text.slice(0, 80), '刪除', async () => { apply(await api('deleteNote', { id: nid })); toast('批注已刪除'); }); }
+});
+list.addEventListener('keydown', e => { if (picking && (e.key === ' ' || e.key === 'Enter') && e.target.matches('.msg[data-cloud]')) { e.preventDefault(); togglePick(e.target, e.target.dataset.id); } });
+async function drop(id) {
+  const it = outbox.find(x => x.id === id);
+  if (!it) return;
+  if (it.status === 'sending') throw new Error('正在送出，來不及取消了');
+  outbox = outbox.filter(x => x !== it);
+  db('outbox', 'readwrite', s => s.delete(id)).catch(() => {});
+  render(); showStatus();
+}
+function jump(id) {
+  const i = data.msgs.findIndex(m => m.id === id);
+  shown = Math.max(shown, data.msgs.length - i + 20 + outbox.length);
+  closeSearch();
+  const el = list.querySelector('[data-id="' + id + '"]');
+  if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); }
+}
+
+/* ---------- 搜尋 ---------- */
+$('bSearch').addEventListener('click', () => { searching = true; $('bSearch').hidden = true; $('searchBar').hidden = false; $('q').focus(); render(); });
+function closeSearch() { searching = false; onlyPh = false; $('onlyPh').setAttribute('aria-pressed', 'false'); $('q').value = ''; $('bSearch').hidden = false; $('searchBar').hidden = true; render(); toBottom(); }
+$('qClose').addEventListener('click', () => { if (picking) endPick(); closeSearch(); });
+$('q').addEventListener('input', () => { shown = PAGE; prunePick(); render(); list.scrollTop = list.scrollHeight; });
+$('onlyPh').addEventListener('click', () => { onlyPh = !onlyPh; $('onlyPh').setAttribute('aria-pressed', onlyPh); prunePick(); render(); });
+
+/* ---------- 選取：批次複製、刪除 ---------- */
+function prunePick() { if (!picking) return; const ok = new Set(view().all.map(m => m.id)); picked.forEach(id => { if (!ok.has(id)) picked.delete(id); }); }
+function drawPick() {
+  $('composer').hidden = picking; $('pickBar').hidden = !picking;
+  $('pickN').textContent = '已選 ' + picked.size + ' 則';
+  $('pDel').disabled = $('pCopy').disabled = !picked.size;
+  $('bPick').textContent = picking ? '完成' : '選取';
+  const c = visible.filter(m => !m.item);
+  $('pAll').textContent = c.length && c.every(m => picked.has(m.id)) ? '全不選' : '全選';
+}
+function togglePick(el, id) { const on = !picked.has(id); on ? picked.add(id) : picked.delete(id); el.classList.toggle('on', on); el.setAttribute('aria-checked', on); drawPick(); }
+function endPick() { picking = false; picked.clear(); render(); }
+$('bPick').addEventListener('click', () => { if (picking) return endPick(); picking = true; picked.clear(); render(); });
+$('pAll').addEventListener('click', () => { const c = visible.filter(m => !m.item), all = c.every(m => picked.has(m.id)); c.forEach(m => all ? picked.delete(m.id) : picked.add(m.id)); render(); });
+$('pCopy').addEventListener('click', () => {
+  const t = view().all.filter(m => picked.has(m.id) && m.text).map(m => m.text).join('\n\n');
+  t ? copy(t, '已複製選取的留言') : toast('選到的留言只有照片，沒有文字');
+});
+$('pDel').addEventListener('click', () => {
+  const ids = [...picked];
+  ask('刪除 ' + ids.length + ' 則留言？', '兩個人的手機上都會消失，包含底下的批注和照片。', '刪除', async () => {
+    apply(await api('setDeleted', { ids, deleted: true }));
+    endPick();
+    toast('已刪除 ' + ids.length + ' 則', '復原', async () => {
+      try { apply(await api('setDeleted', { ids, deleted: false })); toast('已復原'); }
+      catch (e) { if (!authFail(e)) toast('沒有復原成功：' + e.message); }
+    });
+  });
+});
+
+/* ---------- 小視窗 ---------- */
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+let askFn = null, asking = false;
+function ask(title, body, ok, fn) { $('aTitle').textContent = title; $('aBody').textContent = body; $('aOk').textContent = ok; $('aErr').hidden = true; askFn = fn; $('dAsk').showModal(); }
+$('aOk').addEventListener('click', async () => {
+  if (asking) return;
+  asking = true; $('aOk').disabled = true; const fn = askFn, label = $('aOk').textContent; $('aOk').textContent = '處理中…'; $('aErr').hidden = true;
+  try { await fn(); $('dAsk').close(); }
+  catch (e) { if (authFail(e)) $('dAsk').close(); else { $('aErr').textContent = '沒有成功：' + e.message; $('aErr').hidden = false; } }
+  finally { asking = false; $('aOk').disabled = false; $('aOk').textContent = label; }
+});
+$('dAsk').addEventListener('cancel', e => { if (asking) e.preventDefault(); });
+
+let noteFor = '';
+function openNote(m) { if (noteFor !== m.id) $('nText').value = ''; noteFor = m.id; $('nQuote').textContent = m.text || '（照片）'; $('dNote').showModal(); $('nText').focus(); }
+$('nSave').addEventListener('click', () => {
+  const t = $('nText').value.trim(); if (!t) return $('nText').focus();
+  enqueue({ id: newId(), kind: 'note', msgId: noteFor, who: session.who, text: t, at: Date.now() });
+  $('nText').value = ''; $('dNote').close(); render();
+});
+
+let photoSrc = '';
+function openPhoto(src) { photoSrc = src; $('pImg').src = src; $('dPhoto').showModal(); }
+$('pSave').addEventListener('click', async () => {
+  try {
+    const f = new File([await (await fetch(photoSrc)).blob()], '留言照片.jpg', { type: 'image/jpeg' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f] });
+    const a = document.createElement('a'); a.href = photoSrc; a.download = f.name; a.click();
+  } catch (e) { if (e.name !== 'AbortError') { $('dPhoto').close(); toast('沒有儲存成功，可以長按照片再試'); } }
+});
+
+$('bMenu').addEventListener('click', () => { $('mWho').textContent = '這支手機的身分：' + (session.who === 'mom' ? '媽媽' : '孩子'); $('mPeer').value = peerName(); $('dMenu').showModal(); });
+$('mSave').addEventListener('click', () => { const v = $('mPeer').value.trim(); v ? ls.set('peer', v) : ls.del('peer'); $('dMenu').close(); render(); });
+$('mReload').addEventListener('click', () => location.reload());
+$('mOut').addEventListener('click', () => {
+  $('dMenu').close();
+  ask('要登出嗎？', outbox.length ? '還有 ' + outbox.length + ' 則沒送出，會留在這支手機，下次登入再送。' : '下次打開要重新輸入通關密語。', '登出', async () => { ls.del('peer'); leave(''); });
+});
+
+let toastT = 0;
+function toast(msg, act, fn) {
+  const t = $('toast'), b = t.querySelector('button');
+  t.querySelector('span').textContent = msg; b.hidden = !act; b.textContent = act || ''; b.onclick = () => { t.hidden = true; fn(); };
+  t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, act ? 9000 : 2600);
+}
+async function copy(text, done) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch (e) { // 舊手機的備用做法
+    const a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.append(a); a.select(); a.setSelectionRange(0, text.length);
+    try { ok = document.execCommand('copy'); } catch (e2) {} a.remove();
+  }
+  toast(ok ? done : '複製失敗，請長按文字複製');
+}
+
+/* ---------- 進出 ---------- */
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('loginBtn').disabled) return;
+  const pass = $('pass').value.trim(), who = new FormData(e.target).get('who'), er = $('loginErr');
+  er.hidden = true; $('loginBtn').disabled = true; $('loginBtn').textContent = '確認中…';
+  try {
+    const st = await call(pass, 'sync', { since: -1 });
+    ls.set('session', JSON.stringify({ pass, who }));
+    enter({ pass, who }, st);
+  } catch (x) { er.textContent = x.message; er.hidden = false; }
+  finally { $('loginBtn').disabled = false; $('loginBtn').textContent = '進入留言板'; }
+});
+function enter(s, st) {
+  session = s; rev = -1; offline = false; lastActive = Date.now();
+  $('login').hidden = true; $('app').hidden = false; $('pass').value = '';
+  if (!st) { try { data = JSON.parse(ls.get('cache')) || data; } catch (e) {} }
+  if (!tx.value) tx.value = ls.get('draft') || '';
+  grow(); render(); if (st) apply(st); toBottom(); showStatus(); flush(); tick();
+}
+function leave(msg) {
+  clearTimeout(pollT); session = null; rev = -1; data = { msgs: [], notes: [] };
+  picking = searching = false; picked.clear(); onlyPh = false; $('onlyPh').setAttribute('aria-pressed', 'false'); $('bSearch').hidden = false; $('searchBar').hidden = true; $('q').value = '';
+  ls.del('session'); ls.del('cache'); list.innerHTML = '';
+  urls.forEach(u => URL.revokeObjectURL(u)); urls.clear();
+  db('photos', 'readwrite', s => s.clear()).catch(() => {});
+  document.querySelectorAll('dialog[open]').forEach(d => { if (!asking || d.id !== 'dAsk') d.close(); });
+  outbox.forEach(x => { if (x.status === 'fail') x.status = 'wait'; });
+  $('app').hidden = true; $('login').hidden = false;
+  $('loginErr').textContent = msg; $('loginErr').hidden = !msg;
+}
+// 手機鍵盤打開時，把畫面縮到鍵盤上方
+if (window.visualViewport) {
+  const fit = () => { const b = atBottom(); document.documentElement.style.setProperty('--vh', visualViewport.height + 'px'); scrollTo(0, 0); if (b && !searching && !picking) toBottom(); };
+  visualViewport.addEventListener('resize', fit); fit();
+}
+(async () => {
+  let s = null; try { s = JSON.parse(ls.get('session')); } catch (e) {}
+  try { outbox = (await db('outbox', 'readonly', o => o.getAll())).map(x => ({ ...x, status: 'wait', safe: true, tries: 0 })).sort((a, b) => a.at - b.at); } catch (e) {}
+  if (s && s.pass && s.who && API_URL) return enter(s);
+  $('login').hidden = false;
+  if (!API_URL) { $('loginErr').textContent = '留言板準備中，還沒接上雲端。'; $('loginErr').hidden = false; $('loginBtn').disabled = true; }
+})();
+</script>
+</body>
+</html>
